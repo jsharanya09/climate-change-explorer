@@ -16,12 +16,12 @@ import streamlit as st
 @st.cache_data
 def location(city):
     url = "https://geocoding-api.open-meteo.com/v1/search?name=" + city + "&count=1&language=en&format=json"
-    response = requests.get(url)
+    response = requests.get(url, timeout = 30)
     return response.json()
 @st.cache_data
-def history(latitude, longitude):
-    url = ("https://archive-api.open-meteo.com/v1/archive?latitude=" + str(latitude) + "&longitude=" + str(longitude) + "&start_date=1980-01-01&end_date=2024-12-31" + "&daily=temperature_2m_mean&timezone=auto")
-    response = requests.get(url)
+def history(latitude, longitude, years):
+    url = ("https://archive-api.open-meteo.com/v1/archive?latitude=" + str(latitude)  + "&longitude=" + str(longitude)  + "&start_date=" + str(years[0]) + "-01-01"  + "&end_date=" + str(years[1]) + "-12-31" + "&daily=temperature_2m_mean&timezone=auto")
+    response = requests.get(url, timeout = 30)
     return response.json()
 
 st.title("Climate Change Explorer")
@@ -44,17 +44,18 @@ if city != "":
         
         
         ## Year slider with user input
-        years = st.slider("Select a year range:", 1980, 2024, (1980,2024))
-        startyear, endyear = years
-        print(startyear, endyear)
+        with st.form("yearForm"):
+            years = st.slider("Select a year range:", 1980, 2024, (2010,2024))
+            st.form_submit_button("Show Results")
+            startyear, endyear = years
+  
 
         ##choosing either celsius or fahrenheit
         unit = st.radio("Temperature Unit:", ["C", "F"])
 
         ##
-        historicalData = history(latitude, longitude)
-        print(historicalData["daily"].keys())
-
+        historicalData = history(latitude, longitude, years)
+      
         dates = historicalData["daily"]["time"]
         temps = historicalData["daily"]["temperature_2m_mean"]
 
@@ -70,8 +71,14 @@ if city != "":
             for year in yearlyAverage:
                 yearlyAverage[year] = yearlyAverage[year] * 9 / 5 + 32
        
-        print(yearlyAverage)
-        st.write(yearlyAverage)
+       
+        
+        #Creating graph of yearly average temperatures in a city
+        
+
+        st.subheader(f"Average yearly temperatures in {cityName}")
+       
+        st.line_chart(yearlyAverage, x_label = "Year", y_label = f"Temperature ({unit})")
 
     else:
         st.write("City not found. Try another name.")
