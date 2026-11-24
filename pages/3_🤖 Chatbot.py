@@ -57,3 +57,7 @@ if prompt:
         st.write(reply)
     
     st.session_state.messages.append({"role": "assistant", "content": reply})
+
+
+
+

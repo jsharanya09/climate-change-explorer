@@ -7,7 +7,7 @@ st.title("Climate Change Explorer")
 # TODO: Fill out your team number, section, and team members
 
 st.header("CS 1301")
-st.subheader("Team XX, Web Development - Section X")
+st.subheader("Team 04, Web Development - Section F")
 st.subheader("Sharanya and Sophia")
 
 # TODO (optional): Add a group photo to the images folder and show it here, for example:
