@@ -25,6 +25,7 @@ def history(latitude, longitude, years):
     return response.json()
 
 st.title("Climate Change Explorer")
+st.caption("Weather data from Open-Meteo.com")
 
 city = st.text_input("Enter a city:")
 
