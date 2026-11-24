@@ -10,3 +10,70 @@
 
 import requests
 import streamlit as st
+
+#Functions
+
+@st.cache_data
+def location(city):
+    url = "https://geocoding-api.open-meteo.com/v1/search?name=" + city + "&count=1&language=en&format=json"
+    response = requests.get(url)
+    return response.json()
+@st.cache_data
+def history(latitude, longitude):
+    url = ("https://archive-api.open-meteo.com/v1/archive?latitude=" + str(latitude) + "&longitude=" + str(longitude) + "&start_date=1980-01-01&end_date=2024-12-31" + "&daily=temperature_2m_mean&timezone=auto")
+    response = requests.get(url)
+    return response.json()
+
+st.title("Climate Change Explorer")
+
+city = st.text_input("Enter a city:")
+
+if city != "":
+
+    apiData = location(city)
+
+    if "results" in apiData:
+        place = apiData["results"][0]
+        latitude = place["latitude"]
+        longitude = place["longitude"]
+        cityName = place["name"]
+
+        st.write("City: " + cityName)
+        st.write("Latitude: " + str(latitude))
+        st.write("Longitude: " + str(longitude))
+        
+        
+        ## Year slider with user input
+        years = st.slider("Select a year range:", 1980, 2024, (1980,2024))
+        startyear, endyear = years
+        print(startyear, endyear)
+
+        ##choosing either celsius or fahrenheit
+        unit = st.radio("Temperature Unit:", ["C", "F"])
+
+        ##
+        historicalData = history(latitude, longitude)
+        print(historicalData["daily"].keys())
+
+        dates = historicalData["daily"]["time"]
+        temps = historicalData["daily"]["temperature_2m_mean"]
+
+        yearlyAverage = {}
+        for year in range(startyear, endyear + 1):
+            yearTemps = []
+            for i in range(len(dates)):
+                if dates[i][:4] == str(year):
+                    yearTemps.append(temps[i])
+            yearlyAverage[str(year)] = sum(yearTemps) / len(yearTemps)
+
+        if unit == "F":
+            for year in yearlyAverage:
+                yearlyAverage[year] = yearlyAverage[year] * 9 / 5 + 32
+       
+        print(yearlyAverage)
+        st.write(yearlyAverage)
+
+    else:
+        st.write("City not found. Try another name.")
+
+   
