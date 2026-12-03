@@ -15,8 +15,15 @@ import streamlit as st
 from pydantic_ai import Agent
 
 st.title("Climate Chatbot")
-st.caption("Ask questions about climate change and temperature trends.")
-
+with st.container(border=True):
+    left, right = st.columns(2)
+    with left:
+        st.write("**Meet ClimaBot**")
+        st.caption("Ask questions about climate change and temperature trends.")
+    with right:
+        st.write("**Good to know**")
+        st.caption("ClimaBot can't look up live data. For real numbers, try the Climate Data page or the Climate Agent.")
+        
 agent = Agent(
     "google:gemini-3.5-flash-lite",
     instructions=(
@@ -33,6 +40,16 @@ if "messages" not in st.session_state:
     st.session_state.messages = []
 if "memory" not in st.session_state:
     st.session_state.memory = []
+
+with st.sidebar:
+    st.header("Chat Options")
+    with st.expander("What can I ask?"):
+        st.write("- What's the difference between weather and climate?")
+        st.write("- What causes global warming?")
+        st.write("- How do scientists study temperature trends?")
+    if st.button("Clear chat"):
+        st.session_state.messages = []
+        st.session_state.memory = []
 
 for message in st.session_state.messages:
     with st.chat_message(message["role"]):
@@ -57,7 +74,3 @@ if prompt:
         st.write(reply)
     
     st.session_state.messages.append({"role": "assistant", "content": reply})
-
-
-
-

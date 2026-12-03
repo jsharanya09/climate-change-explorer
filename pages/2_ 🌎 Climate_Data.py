@@ -62,9 +62,9 @@ if city != "":
         longitude = place["longitude"]
         cityName = place["name"]
 
-        st.write("City: " + cityName)
-        st.write("Latitude: " + str(latitude))
-        st.write("Longitude: " + str(longitude))
+        with st.expander("Location details: " + cityName):
+            st.write("Latitude: " + str(latitude))
+            st.write("Longitude: " + str(longitude))
         
         #2nd City
         cityName2 = ""
@@ -81,91 +81,97 @@ if city != "":
                 st.write("Longitude: " + str(longitude2))
             else:
                 st.write("The second city entered is not found. Try a different name.")
-        
+    #tabs
+        map_tab, air_tab, now_tab, trend_tab, compare_tab = st.tabs(
+            ["Map", "Air Quality", "Right Now", "Trends", "Compare Years"])
+
         #Map of both cities
-        if cityName2 != "":
-            st.subheader("Map of Both Cities")
-            st.map({"latitude": [latitude, latitude2], "longitude": [longitude, longitude2]})
-        else:
-            st.subheader("Map of the city")
-            st.map({"latitude": [latitude], "longitude": [longitude]})
+        with map_tab:
+            if cityName2 != "":
+                st.subheader("Map of Both Cities")
+                st.map({"latitude": [latitude, latitude2], "longitude": [longitude, longitude2]})
+            else:
+                st.subheader("Map of the city")
+                st.map({"latitude": [latitude], "longitude": [longitude]})
 
         #Air Quality of Cities
-        airqualitydata = airquality(latitude, longitude)
-        index = airqualitydata["current"]["us_aqi"]
+        with air_tab:
+            airqualitydata = airquality(latitude, longitude)
+            index = airqualitydata["current"]["us_aqi"]
 
-        st.subheader(f"Current air quality in {cityName}")
-        if index == None:
-            st.write("There is no air quality data available for this city")
-        else:
-            if index <= 50:
-                level = "Good"
-            elif index <= 100:
-                level = "Moderate"
-            elif index <= 150:
-                level = "Unhealthy for Sensitive Groups"
-            elif index <= 200:
-                level = "Unhealthy"
-            elif index <= 300:
-                level = "Very Unhealthy"
-            else:
-                level = "Hazardous"
-            st.metric("US Air Quality Index", index)
-            st.write("Level: " + level)
-
-        if cityName2 != "":
-            airqualitydata2 = airquality(latitude2, longitude2)
-            index2 = airqualitydata2["current"]["us_aqi"]
-
-            st.subheader(f"Current air quality in {cityName2}")
-            if index2 == None:
+            st.subheader(f"Current air quality in {cityName}")
+            if index == None:
                 st.write("There is no air quality data available for this city")
             else:
-                if index2 <= 50:
-                    level2 = "Good"
-                elif index2 <= 100:
-                    level2 = "Moderate"
-                elif index2 <= 150:
-                    level2 = "Unhealthy for Sensitive Groups"
-                elif index2 <= 200:
-                    level2 = "Unhealthy"
-                elif index2 <= 300:
-                    level2 = "Very Unhealthy"
+                if index <= 50:
+                    level = "Good"
+                elif index <= 100:
+                    level = "Moderate"
+                elif index <= 150:
+                    level = "Unhealthy for Sensitive Groups"
+                elif index <= 200:
+                    level = "Unhealthy"
+                elif index <= 300:
+                    level = "Very Unhealthy"
                 else:
-                    level2 = "Hazardous"
-                st.metric("US Air Quality Index", index2)
-                st.write("Level: " + level2)
+                    level = "Hazardous"
+                st.metric("US Air Quality Index", index)
+                st.write("Level: " + level)
+
+            if cityName2 != "":
+                airqualitydata2 = airquality(latitude2, longitude2)
+                index2 = airqualitydata2["current"]["us_aqi"]
+
+                st.subheader(f"Current air quality in {cityName2}")
+                if index2 == None:
+                    st.write("There is no air quality data available for this city")
+                else:
+                    if index2 <= 50:
+                        level2 = "Good"
+                    elif index2 <= 100:
+                        level2 = "Moderate"
+                    elif index2 <= 150:
+                        level2 = "Unhealthy for Sensitive Groups"
+                    elif index2 <= 200:
+                        level2 = "Unhealthy"
+                    elif index2 <= 300:
+                        level2 = "Very Unhealthy"
+                    else:
+                        level2 = "Hazardous"
+                    st.metric("US Air Quality Index", index2)
+                    st.write("Level: " + level2)
 
         ## Year slider with user input
-        with st.form("yearForm"):
+        with st.sidebar.form("yearForm"):
             years = st.slider("Select a year range:", 1980, 2024, (2010,2024))
             st.form_submit_button("Show Results")
             startyear, endyear = years
   
 
         ##choosing either celsius or fahrenheit
-        unit = st.radio("Temperature Unit:", ["C", "F"])
+        unit = st.sidebar.radio("Temperature Unit:", ["C", "F"])
 
 
         #Current temperature right now in each city
-        currentdata = currenttemp(latitude, longitude)
-        temperature = currentdata["current"]["temperature_2m"]
-        if unit == "F":
-            temperature = temperature * 9 / 5 + 32
-
-        if cityName2 != "":
-            currentdata2 = currenttemp(latitude2, longitude2)
-            temperature2 = currentdata2["current"]["temperature_2m"]
+        with now_tab:
+            currentdata = currenttemp(latitude, longitude)
+            temperature = currentdata["current"]["temperature_2m"]
             if unit == "F":
-                temperature2 = temperature2 * 9 / 5 + 32
+                temperature = temperature * 9 / 5 + 32
 
-            st.subheader("Temperature right now")
-            col1, col2 = st.columns(2)
-            col1.metric(cityName, f"{round(temperature, 1)}{unit}")
-            col2.metric(cityName2, f"{round(temperature2, 1)}{unit}")
-        else:
-            st.subheader(f"Temperature right now in {cityName}")
-            st.metric("Current temperature", f"{round(temperature, 1)}{unit}")
+            if cityName2 != "":
+                currentdata2 = currenttemp(latitude2, longitude2)
+                temperature2 = currentdata2["current"]["temperature_2m"]
+                if unit == "F":
+                    temperature2 = temperature2 * 9 / 5 + 32
+
+                st.subheader("Temperature right now")
+                col1, col2 = st.columns(2)
+                col1.metric(cityName, f"{round(temperature, 1)}{unit}")
+                col2.metric(cityName2, f"{round(temperature2, 1)}{unit}")
+            else:
+                st.subheader(f"Temperature right now in {cityName}")
+                st.metric("Current temperature", f"{round(temperature, 1)}{unit}")
 
         ##
         historicalData = history(latitude, longitude, years)
@@ -180,87 +186,84 @@ if city != "":
        
         
         #Creating graph of yearly average temperatures in a city
-        
-        if cityName2 != "":
-            st.subheader(f"Average yearly temperatures in {cityName} and {cityName2}")
-            st.line_chart({cityName: yearlyAverage, cityName2: yearlyAverage2}, x_label = "Year", y_label = f"Temperature ({unit})")
-        else:
-            st.subheader(f"Average yearly temperatures in {cityName}")
-            st.line_chart(yearlyAverage, x_label = "Year", y_label = f"Temperature ({unit})")
+        with trend_tab:
+            if cityName2 != "":
+                st.subheader(f"Average yearly temperatures in {cityName} and {cityName2}")
+                st.line_chart({cityName: yearlyAverage, cityName2: yearlyAverage2}, x_label = "Year", y_label = f"Temperature ({unit})")
+            else:
+                st.subheader(f"Average yearly temperatures in {cityName}")
+                st.line_chart(yearlyAverage, x_label = "Year", y_label = f"Temperature ({unit})")
 
-        #All the statistics for the cities displayed
-        firstyear = str(startyear)
-        lastyear = str(endyear)
-        change = yearlyAverage[lastyear] - yearlyAverage[firstyear]
+            #All the statistics for the cities displayed
+            firstyear = str(startyear)
+            lastyear = str(endyear)
+            change = yearlyAverage[lastyear] - yearlyAverage[firstyear]
 
-        total = 0
-        for year in yearlyAverage:
-            total += yearlyAverage[year]
-        totalAverage = total/len(yearlyAverage)
+            total = 0
+            for year in yearlyAverage:
+                total += yearlyAverage[year]
+            totalAverage = total/len(yearlyAverage)
 
-        hottestyear = firstyear
-        coldestyear = firstyear
-        for year in yearlyAverage:
-            if yearlyAverage[year] > yearlyAverage[hottestyear]:
-                hottestyear = year
-            if yearlyAverage[year] < yearlyAverage[coldestyear]:
-                coldestyear = year
+            hottestyear = firstyear
+            coldestyear = firstyear
+            for year in yearlyAverage:
+                if yearlyAverage[year] > yearlyAverage[hottestyear]:
+                    hottestyear = year
+                if yearlyAverage[year] < yearlyAverage[coldestyear]:
+                    coldestyear = year
 
-        st.subheader(f"Summary of {cityName}")
-        col1, col2, col3, col4 = st.columns(4)
-        col1.metric("Change since " + firstyear, f"{round(change, 2)}{unit}")
-        col2.metric("Hottest year: " + hottestyear, f"{round(yearlyAverage[hottestyear], 2)}{unit}")
-        col3.metric("Coldest year: " + coldestyear, f"{round(yearlyAverage[coldestyear], 2)}{unit}")
-        col4.metric("Average " + firstyear + "-" + lastyear, f"{round(totalAverage, 2)}{unit}")
-        
-        if cityName2 != "":
-            firstyear2 = str(startyear)
-            lastyear2 = str(endyear)
-            change2 = yearlyAverage2[lastyear2] - yearlyAverage2[firstyear2]
+            st.subheader(f"Summary of {cityName}")
+            col1, col2, col3, col4 = st.columns(4)
+            col1.metric("Change since " + firstyear, f"{round(change, 2)}{unit}")
+            col2.metric("Hottest year: " + hottestyear, f"{round(yearlyAverage[hottestyear], 2)}{unit}")
+            col3.metric("Coldest year: " + coldestyear, f"{round(yearlyAverage[coldestyear], 2)}{unit}")
+            col4.metric("Average " + firstyear + "-" + lastyear, f"{round(totalAverage, 2)}{unit}")
+            
+            if cityName2 != "":
+                firstyear2 = str(startyear)
+                lastyear2 = str(endyear)
+                change2 = yearlyAverage2[lastyear2] - yearlyAverage2[firstyear2]
 
-            total2 = 0
-            for year in yearlyAverage2:
-                total2 += yearlyAverage2[year]
-            totalAverage2 = total2/len(yearlyAverage2)
+                total2 = 0
+                for year in yearlyAverage2:
+                    total2 += yearlyAverage2[year]
+                totalAverage2 = total2/len(yearlyAverage2)
 
-            hottestyear2 = firstyear2
-            coldestyear2 = firstyear2
-            for year in yearlyAverage2:
-                if yearlyAverage2[year] > yearlyAverage2[hottestyear2]:
-                    hottestyear2 = year
-                if yearlyAverage2[year] < yearlyAverage2[coldestyear2]:
-                    coldestyear2 = year
+                hottestyear2 = firstyear2
+                coldestyear2 = firstyear2
+                for year in yearlyAverage2:
+                    if yearlyAverage2[year] > yearlyAverage2[hottestyear2]:
+                        hottestyear2 = year
+                    if yearlyAverage2[year] < yearlyAverage2[coldestyear2]:
+                        coldestyear2 = year
 
-            st.subheader(f"Summary of {cityName2}")
-            col5, col6, col7, col8 = st.columns(4)
-            col5.metric("Change since " + firstyear2, f"{round(change2, 2)}{unit}")
-            col6.metric("Hottest year: " + hottestyear2, f"{round(yearlyAverage2[hottestyear2], 2)}{unit}")
-            col7.metric("Coldest year: " + coldestyear2, f"{round(yearlyAverage2[coldestyear2], 2)}{unit}")
-            col8.metric("Average " + firstyear2 + "-" + lastyear2, f"{round(totalAverage2, 2)}{unit}")
+                st.subheader(f"Summary of {cityName2}")
+                col5, col6, col7, col8 = st.columns(4)
+                col5.metric("Change since " + firstyear2, f"{round(change2, 2)}{unit}")
+                col6.metric("Hottest year: " + hottestyear2, f"{round(yearlyAverage2[hottestyear2], 2)}{unit}")
+                col7.metric("Coldest year: " + coldestyear2, f"{round(yearlyAverage2[coldestyear2], 2)}{unit}")
+                col8.metric("Average " + firstyear2 + "-" + lastyear2, f"{round(totalAverage2, 2)}{unit}")
         
         #Bar Chart to allow users to compare specific years:
 
 
         #Bar chart where the user picks which years to compare
-        st.subheader("Compare specific years")
-        userselectyears = st.multiselect("Years to display:", list(yearlyAverage.keys()), default = [firstyear, lastyear])
+        with compare_tab:
+            st.subheader("Compare specific years")
+            userselectyears = st.multiselect("Years to display:", list(yearlyAverage.keys()), default = [firstyear, lastyear])
 
-        bardata = {}
-        bardata2 = {}
-        for year in userselectyears:
-            bardata[year] = yearlyAverage[year]
+            bardata = {}
+            bardata2 = {}
+            for year in userselectyears:
+                bardata[year] = yearlyAverage[year]
+                if cityName2 != "":
+                    bardata2[year] = yearlyAverage2[year]
+
             if cityName2 != "":
-                bardata2[year] = yearlyAverage2[year]
-
-        if cityName2 != "":
-            st.bar_chart({cityName: bardata, cityName2: bardata2}, x_label = "Year", y_label = f"Temperature ({unit})", stack = False)
-        else:
-            st.bar_chart(bardata, x_label = "Year", y_label = f"Temperature ({unit})")
-        st.caption("This is a dynamic chart! Pick the specific years you want to compare. It also changes with the cities and temperature unit.")
+                st.bar_chart({cityName: bardata, cityName2: bardata2}, x_label = "Year", y_label = f"Temperature ({unit})", stack = False)
+            else:
+                st.bar_chart(bardata, x_label = "Year", y_label = f"Temperature ({unit})")
+            st.caption("This is a dynamic chart! Pick the specific years you want to compare. It also changes with the cities and temperature unit.")
     
     else: 
         st.write("City not found. Try another name.")
-
-     
-
-  
