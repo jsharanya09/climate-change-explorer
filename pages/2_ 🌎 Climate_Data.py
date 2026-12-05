@@ -81,7 +81,7 @@ if city != "":
                 st.write("Longitude: " + str(longitude2))
             else:
                 st.write("The second city entered is not found. Try a different name.")
-    #tabs
+    #These are the different tabs we will display
         map_tab, air_tab, now_tab, trend_tab, compare_tab = st.tabs(
             ["Map", "Air Quality", "Right Now", "Trends", "Compare Years"])
 
@@ -244,10 +244,10 @@ if city != "":
                 col7.metric("Coldest year: " + coldestyear2, f"{round(yearlyAverage2[coldestyear2], 2)}{unit}")
                 col8.metric("Average " + firstyear2 + "-" + lastyear2, f"{round(totalAverage2, 2)}{unit}")
         
-        #Bar Chart to allow users to compare specific years:
+        
 
 
-        #Bar chart where the user picks which years to compare
+        #Bar chart that allows the user picks which years they want to compare
         with compare_tab:
             st.subheader("Compare specific years")
             userselectyears = st.multiselect("Years to display:", list(yearlyAverage.keys()), default = [firstyear, lastyear])

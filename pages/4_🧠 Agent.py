@@ -24,6 +24,8 @@ def get_city_info(city:str) -> dict:
     Args:
         city: Name of a city. Example of "Atlanta" 
     """
+    city = city.strip()
+
     try: 
         response = requests.get("https://geocoding-api.open-meteo.com/v1/search?name=" + city + "&count=1&language=en")
         response.raise_for_status()
@@ -40,7 +42,6 @@ def get_city_info(city:str) -> dict:
     
     return {"name": place["name"], "country": country, "latitude": place["latitude"], "longitude": place["longitude"]}
 
-
 def get_yearly_temperatures(city:str, start_year: int, end_year: int, unit:str) -> dict:
     """ Get a city's average temperature for each year in a range to see how it has changed over time.
 
@@ -49,8 +50,12 @@ def get_yearly_temperatures(city:str, start_year: int, end_year: int, unit:str) 
             start_year: First year to include, from 1940 to 2025, example 1980
             end_year: Last year to include, from 1940 to 2025, example 2020. 
             unit: "C" for celsius or "F" for Fahrenheit
+
     """
 
+    unit = unit.upper()
+    if unit != "C" and unit != "F":
+        return {"error": "Unit must be C for Celsius or F for Fahrenheit."}
     if start_year < 1940 or end_year > 2025 or start_year > end_year:
         return {"error": "Years must be from 1940 to 2025, and start year can't be bigger than end_year."}
     
@@ -68,17 +73,24 @@ def get_yearly_temperatures(city:str, start_year: int, end_year: int, unit:str) 
         response = requests.get(url)
         response.raise_for_status()
         data = response.json()
-    except:
+    
+    except: 
         return {"error": f"Could not get temperature data for '{city}'."}
+    
     dates = data["daily"]["time"]
     temps = data["daily"]["temperature_2m_mean"]
 
+
     yearly_averages = {}
+
+
     for year in range(start_year, end_year + 1):
         yearTemps = []
+        
         for i in range(len(dates)):     
             if dates[i][:4] == str(year) and temps[i] != None:
                 yearTemps.append(temps[i])
+        
         if len(yearTemps) > 0:
             average = sum(yearTemps) / len(yearTemps)
             if unit == "F":
@@ -92,7 +104,7 @@ def get_yearly_temperatures(city:str, start_year: int, end_year: int, unit:str) 
 
 # Your tools go here (You must define your tools before your agent!):
 
-# AI-assisted (Claude): extra tool from our plan ("current temperature vs. historical average").
+# AI-assisted : tool from our plan ("current temperature vs. historical average").
 # Gets today's average temperature from the Forecast API, then averages the same calendar date
 # from 1991-2020 (the standard "climate normal" period) using the Historical Weather API.
 def compare_today_to_average(city: str, unit: str) -> dict:
@@ -102,6 +114,11 @@ def compare_today_to_average(city: str, unit: str) -> dict:
         city: Name of a city, e.g. 'Atlanta'.
         unit: 'C' for Celsius or 'F' for Fahrenheit.
     """
+    unit = unit.upper()
+    if unit != "C" and unit != "F":
+        return {"error": "Unit must be C for Celsius or F for Fahrenheit."}
+
+    
     place = get_city_info(city)
     if "error" in place:
         return place
@@ -164,7 +181,7 @@ def compare_today_to_average(city: str, unit: str) -> dict:
     }
 
 
-# AI-assisted (Claude): extra tool from our plan ("extreme days counter").
+# AI-assisted : extra tool from our plan ("extreme days counter").
 # Counts days in one year where the max temperature was above a threshold, in total and by month.
 def count_hot_days(city: str, year: int, threshold: float, unit: str) -> dict:
     """Count how many days in a year a city's high temperature was above a threshold.
@@ -175,6 +192,11 @@ def count_hot_days(city: str, year: int, threshold: float, unit: str) -> dict:
         threshold: The temperature to count days above, e.g. 90.
         unit: 'C' for Celsius or 'F' for Fahrenheit (the threshold uses this unit).
     """
+    
+    unit = unit.upper()
+    if unit != "C" and unit != "F":
+        return {"error": "Unit must be C for Celsius or F for Fahrenheit."}
+
     if year < 1940 or year > 2025:
         return {"error": "Year must be from 1940 to 2025."}
 
@@ -222,36 +244,46 @@ def count_hot_days(city: str, year: int, threshold: float, unit: str) -> dict:
 
 def show_results(steps, tool_results):
     if len(steps) > 0:
-        st.write("**Tools used:**")
-        for step in steps:
-            st.caption(step)
+        with st.expander("Tools used", expanded=True):
+            for step in steps:
+                st.caption(step)
 
-    for item in tool_results:
-        r = item["result"]
-        if "error" in r:
-            st.write(item["tool"] + " error: " + r["error"])
-        elif item["tool"] == "get_city_info":
-            st.subheader(r["name"] + ", " + r["country"])
-            st.map({"latitude": [r["latitude"]], "longitude": [r["longitude"]]})
-        elif item["tool"] == "get_yearly_temperatures":
-            st.subheader("Yearly average temperature in " + r["city"])
-            st.line_chart(r["yearly_averages"], x_label="Year", y_label="Temperature (" + r["unit"] + ")")
-            st.metric("Change over the period", str(r["change"]) + r["unit"])
-        elif item["tool"] == "compare_today_to_average":
-            st.subheader("Today vs. normal in " + r["city"] + " (" + r["date"] + ")")
-            col1, col2, col3 = st.columns(3)
-            col1.metric("Today", str(r["today"]) + r["unit"])
-            col2.metric("1991-2020 average", str(r["historical_average"]) + r["unit"])
-            col3.metric("Difference", str(r["difference"]) + r["unit"])
-            st.bar_chart(r["past_values"], x_label="Year", y_label="Temperature on this date (" + r["unit"] + ")")
-        elif item["tool"] == "count_hot_days":
-            st.subheader("Days above " + str(r["threshold"]) + r["unit"] + " in " + r["city"] + ", " + str(r["year"]))
-            st.metric("Hot days", r["hot_days"])
-            st.bar_chart(r["hot_days_by_month"], x_label="Month", y_label="Hot days")
+    for toolentry in tool_results:
+        with st.container(border=True):  
+            data = toolentry["result"]
+            if "error" in data:
+                st.write(toolentry["tool"] + " error: " + data["error"])
+
+            elif toolentry["tool"] == "get_city_info":
+                st.subheader(data["name"] + ", " + data["country"])
+                st.map({"latitude": [data["latitude"]], "longitude": [data["longitude"]]})
+
+            elif toolentry["tool"] == "get_yearly_temperatures":
+                st.subheader("Yearly average temperature in " + data["city"])
+                st.line_chart(data["yearly_averages"], x_label="Year", y_label="Temperature (" + data["unit"] + ")")
+                st.metric("Change over the period", str(data["change"]) + data["unit"])
+            
+            elif toolentry["tool"] == "compare_today_to_average":
+                st.subheader("Today vs. normal in " + data["city"] + " (" + data["date"] + ")")
+                todaycolumn, averagecolumn, differencecolumn = st.columns(3)
+                todaycolumn.metric("Today", str(data["today"]) + data["unit"])
+                averagecolumn.metric("1991-2020 average", str(data["historical_average"]) + data["unit"])
+                differencecolumn.metric("Difference", str(data["difference"]) + data["unit"])
+                st.bar_chart(data["past_values"], x_label="Year", y_label="Temperature on this date (" + data["unit"] + ")")
+            
+            elif toolentry["tool"] == "count_hot_days":
+                st.subheader("Days above " + str(data["threshold"]) + data["unit"] + " in " + data["city"] + ", " + str(data["year"]))
+                st.metric("Hot days", data["hot_days"])
+                st.bar_chart(data["hot_days_by_month"], x_label="Month", y_label="Hot days")
 
 # Your agent goes here:
+
+
 st.title("Climate Agent")
-st.caption("Ask about real temperature data for any city. The agent looks it up for you")
+with st.container(border=True):
+    left, right = st.columns(2)
+    left.write("**Ask about real temperature data for any city.**")
+    right.caption("The agent looks it up and shows charts of what it found.")
 agent = Agent(
     "google:gemini-3.5-flash-lite",
     instructions=(
@@ -260,18 +292,34 @@ agent = Agent(
         "Use get_city_info to find where a city is. "
         "Use get_yearly_temperatures to see how a city's temperature has changed over the years. "
         "Use compare_today_to_average to tell if today is warmer or colder than normal for a city. "
-        "Use count_hot_days to count how many hot days a city had in a year. "
-        "Always use the tools for real data instead of guessing. If the user doesn't say Celsius "
-        "or Fahrenheit, use 'F'. If a tool returns an error, explain it to the user."
+        "Use count_hot_days to count how many hot days a city had in a year. count_hot_days only counts day ABOVE a temperature. If the user asks about cold days or days below a temperature, say you can't look that up yet.If the user doesn't say a year for count_hot_days, ask them which year they mean. "
+        "If the user doesn't say which years for get_yearly_temperatures, use 1940 to 2025 and tell them which years you used. "
+        "Always use the tools for real data instead of guessing. "
+        "When showing temperatures, use 'F' if the user doesn't say Celsius or Fahrenheit. "
+        "But if the user gives a temperature threshold (like 'days over 30') without a unit, do not guess: ask them which unit they mean before calling count_hot_days."
+        "If a tool returns an error, explain it to the user. "
+        "Always say the city and country you looked up, so the user can tell if it's the right place."
     ),
     tools=[get_city_info, get_yearly_temperatures, compare_today_to_average, count_hot_days],
 )
-# Different names from the Lab 3 chatbot page, because st.session_state is shared
-# between pages and we don't want the two chats to mix
+
+
 if "agent_messages" not in st.session_state:
     st.session_state.agent_messages = []
+
 if "agent_memory" not in st.session_state:
     st.session_state.agent_memory = []
+
+with st.sidebar:
+
+    st.header("Agent Options")
+    with st.expander("Try asking"):
+        st.write("- How has Atlanta changed since 1980?")
+        st.write("- Is today warmer than normal in Boston?")
+        st.write("- How many days above 100F did Phoenix have in 2023?")
+    if st.button("Clear agent chat"):
+        st.session_state.agent_messages = []
+        st.session_state.agent_memory = []
 
 for message in st.session_state.agent_messages:
     with st.chat_message(message["role"]):
@@ -296,7 +344,6 @@ if prompt:
                 )
             reply = result.output
             st.session_state.agent_memory = result.all_messages()
-
             # Loop from the "Displaying What the Agent Does" Canvas page
             for msg in result.new_messages():
                 for part in msg.parts:
@@ -309,7 +356,7 @@ if prompt:
         st.write(reply)
         show_results(steps, tool_results)
 
-    # Also save the steps and tool results so they stay on screen after the next question
+    # This saves the answer so it doesn't dissapear whenever a new question is asked. 
     st.session_state.agent_messages.append(
         {"role": "assistant", "content": reply, "steps": steps, "tool_results": tool_results}
     )

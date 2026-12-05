@@ -16,15 +16,15 @@ from pydantic_ai import Agent
 
 st.title("Climate Chatbot")
 with st.container(border=True):
-    left, right = st.columns(2)
-    with left:
+    leftside, rightside = st.columns(2)
+    with leftside:
         st.write("**Meet ClimaBot**")
         st.caption("Ask questions about climate change and temperature trends.")
-    with right:
+    with rightside:
         st.write("**Good to know**")
         st.caption("ClimaBot can't look up live data. For real numbers, try the Climate Data page or the Climate Agent.")
         
-agent = Agent(
+chatbot = Agent(
     "google:gemini-3.5-flash-lite",
     instructions=(
         "You are ClimaBot, a friendly and curious climate science guide for the Climate Change Explorer app. "
@@ -36,10 +36,10 @@ agent = Agent(
         "the app's city search and charts to check the real data."
     ),
 )
-if "messages" not in st.session_state:
-    st.session_state.messages = []
-if "memory" not in st.session_state:
-    st.session_state.memory = []
+if "screenmessages" not in st.session_state:
+    st.session_state.screenmessages = []
+if "chatbotmemory" not in st.session_state:
+    st.session_state.chatbotmemory = []
 
 with st.sidebar:
     st.header("Chat Options")
@@ -48,29 +48,29 @@ with st.sidebar:
         st.write("- What causes global warming?")
         st.write("- How do scientists study temperature trends?")
     if st.button("Clear chat"):
-        st.session_state.messages = []
-        st.session_state.memory = []
+        st.session_state.screenmessages = []
+        st.session_state.chatbotmemory = []
 
-for message in st.session_state.messages:
+for message in st.session_state.screenmessages:
     with st.chat_message(message["role"]):
         st.write(message["content"])
 
-prompt = st.chat_input("Ask about climate change...")
+question = st.chat_input("Ask about climate change...")
 
-if prompt:
-    st.session_state.messages.append({"role": "user", "content": prompt})
+if question:
+    st.session_state.screenmessages.append({"role": "user", "content": question})
     with st.chat_message("user"):
-        st.write(prompt)
+        st.write(question)
     with st.chat_message("assistant"):
         try: 
             with st.spinner("Thinking..."):
-                result = agent.run_sync(
-                    prompt, message_history=st.session_state.memory
+                result =  chatbot.run_sync(
+                    question, message_history=st.session_state.chatbotmemory
                 )
-            reply = result.output
-            st.session_state.memory = result.all_messages()
+            chatbotanswer = result.output
+            st.session_state.chatbotmemory = result.all_messages()
         except Exception:
-            reply = "Sorry, something went wrong. Please try again."
-        st.write(reply)
+            chatbotanswer = "Sorry, something went wrong. Please try again."
+        st.write(chatbotanswer)
     
-    st.session_state.messages.append({"role": "assistant", "content": reply})
+    st.session_state.screenmessages.append({"role": "assistant", "content": chatbotanswer})
