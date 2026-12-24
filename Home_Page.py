@@ -12,8 +12,8 @@ with st.container(border=True):
         st.subheader("CS 1301")
         st.write("Web Development, Section D")
     with right:
-        st.subheader("Team 04")
-        st.write("Sharanya Jagarlamudi and Sophia Cantone")
+        st.subheader("Georgia Tech")
+        st.write("Team Project, Fall 2026")
 
 # TODO (optional): Add a group photo to the images folder and show it here, for example:
 # st.image("images/group_photo.jpg")
