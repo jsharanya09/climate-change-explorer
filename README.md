@@ -2,7 +2,7 @@
 
 A web app for exploring how temperatures have changed over time in cities around the world, built with Python and Streamlit.
 
-**[Try the live app](YOUR-NEW-APP-LINK)** (it may take about 30 seconds to wake up)
+**[Try the live app](https://climate-change-explorer-e8crgmxroriiflwsp4xnkc.streamlit.app/Chatbot)** (it may take about 30 seconds to wake up)
 
 ![Climate Change Explorer](images/climate.png)
 
